@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>6-3 Swelling and shrinking along normals | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>6-3 Swelling and shrinking along normals</h1>
+    <p>Exercise 2: try amounts of <code>0.05</code> and <code>0.4</code>. Large negative values turn the faces inside out.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+uniform float uTime;
+varying vec3 vNormal;
+
+void main() {
+  vec3 pos = position;
+
+  float amount = sin(uTime * 1.5) * 0.15; // swings between -0.15 and 0.15
+  pos += normal * amount; // move by amount along the normal
+
+  vNormal = normal;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec3 vNormal;
+
+void main() {
+  // show the normal as color (-1–1 → 0–1) so the shape is easy to read
+  gl_FragColor = vec4(normalize(vNormal) * 0.5 + 0.5, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start } = createStage({ cameraPosition: [0, 0, 4], controls: true });
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), material));
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+});
+  </script>
+</body>
+</html>

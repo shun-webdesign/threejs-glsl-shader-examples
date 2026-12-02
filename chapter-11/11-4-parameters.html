@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>11-4 Designing parameters (with lil-gui) | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>11-4 Designing parameters (with lil-gui)</h1>
+    <p>Use the sliders, then write down the numbers you like. The light rotates on its own cycle (challenge 3).</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+import GUI from 'three/addons/libs/lil-gui.module.min.js';
+
+const vertexShader = /* glsl */ `
+uniform float uTime;
+uniform float uDisplacement;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+float random(vec2 uv) {
+  return fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float noise(vec2 uv) {
+  vec2 i = floor(uv); // integer grid coordinates (which square)
+  vec2 f = fract(uv); // position within the square (0–1)
+
+  float a = random(i);
+  float b = random(i + vec2(1.0, 0.0));
+  float c = random(i + vec2(0.0, 1.0));
+  float d = random(i + vec2(1.0, 1.0));
+
+  vec2 u = smoothstep(0.0, 1.0, f);
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 uv) {
+  float value     = 0.0;
+  float amplitude = 0.5;
+  float frequency = 1.0;
+
+  for (int i = 0; i < 5; i++) {
+    value     += amplitude * noise(uv * frequency);
+    frequency *= 2.0;
+    amplitude *= 0.5;
+  }
+  return value;
+}
+
+void main() {
+  vec3 pos = position;
+
+  // slowly ripple the sphere's surface with fBm
+  float n = fbm(pos.xy * 1.5 + uTime * 0.3);
+  pos += normal * n * uDisplacement; // displace along the normal by the noise amount
+
+  vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+  vNormal  = normalize(normalMatrix * normal);
+  vViewDir = normalize(-mvPos.xyz); // camera direction
+
+  gl_Position = projectionMatrix * mvPos;
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform vec3 uLightDir;
+uniform vec3 uBaseColor;
+uniform float uShininess;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vec3 normal  = normalize(vNormal);
+  vec3 viewDir = normalize(vViewDir);
+
+  // diffuse reflection
+  float diff = max(dot(normal, uLightDir), 0.0);
+
+  // specular reflection (sharp highlight)
+  vec3  reflDir = reflect(-uLightDir, normal);
+  float spec    = pow(max(dot(reflDir, viewDir), 0.0), uShininess);
+
+  // Fresnel (glow at the outline)
+  float fresnel  = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
+  vec3 rimColor  = vec3(0.4, 0.7, 1.0) * fresnel;
+
+  // ambient light
+  vec3 ambient = vec3(0.03, 0.05, 0.12);
+
+  vec3 col = ambient
+           + uBaseColor * diff
+           + vec3(1.0) * spec * 0.8
+           + rimColor;
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime:        { value: 0 },
+    uLightDir:    { value: new THREE.Vector3(1, 2, 1).normalize() },
+    // Vector3, not Color, so these numbers reach the shader unchanged (see 11-4)
+    uBaseColor:   { value: new THREE.Vector3(0.1, 0.4, 0.8) },
+    uDisplacement:{ value: 0.12 },
+    uShininess:   { value: 64.0 },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start } = createStage({ cameraPosition: [0, 0, 4], background: 0x050810, controls: true });
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.2, 128, 128), material));
+
+const params = { rotateLight: true, lightSpeed: 0.4 };
+const gui = new GUI();
+gui.add(material.uniforms.uDisplacement, 'value', 0.0, 0.2).name('displacement');
+gui.add(material.uniforms.uShininess, 'value', 8.0, 128.0).name('shininess');
+const color = gui.addFolder('base color');
+color.add(material.uniforms.uBaseColor.value, 'x', 0, 1).name('r');
+color.add(material.uniforms.uBaseColor.value, 'y', 0, 1).name('g');
+color.add(material.uniforms.uBaseColor.value, 'z', 0, 1).name('b');
+gui.add(params, 'rotateLight').name('rotate light');
+gui.add(params, 'lightSpeed', 0.0, 2.0).name('light speed');
+gui.add({ copy: () => navigator.clipboard?.writeText(JSON.stringify(gui.save(), null, 2)) }, 'copy')
+  .name('copy settings as JSON');
+
+let t = 0;
+start((elapsed, delta) => {
+  material.uniforms.uTime.value = elapsed;
+
+  // rotate the light at a different speed from uTime
+  if (params.rotateLight) {
+    t += delta * params.lightSpeed;
+    material.uniforms.uLightDir.value.set(Math.cos(t), 1.0, Math.sin(t)).normalize();
+  }
+});
+  </script>
+</body>
+</html>

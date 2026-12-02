@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>9-4 Ambient light and rim light | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>9-4 Ambient light and rim light</h1>
+    <p>Exercise 2: try <code>pow(rim, 1.5)</code> and <code>pow(rim, 6.0)</code>.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+  vNormal  = normalize(normalMatrix * normal);
+  vViewDir = normalize(-mvPos.xyz); // camera direction
+  gl_Position = projectionMatrix * mvPos;
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vViewDir;
+uniform vec3 uLightDir;
+
+void main() {
+  vec3 normal  = normalize(vNormal);
+  vec3 viewDir = normalize(vViewDir);
+
+  float diff = max(dot(normal, uLightDir), 0.0);
+
+  vec3 reflDir = reflect(-uLightDir, normal);
+  float spec   = pow(max(dot(reflDir, viewDir), 0.0), 32.0);
+
+  vec3 ambient = vec3(0.05, 0.05, 0.12); // ambient light with a slight blue tint
+
+  float rim = 1.0 - max(dot(normal, viewDir), 0.0);
+  rim = pow(rim, 3.0); // how tightly to concentrate it at the outline
+  vec3 rimColor = vec3(0.3, 0.6, 1.0) * rim;
+
+  vec3 col = ambient
+           + vec3(0.2, 0.5, 1.0) * diff
+           + vec3(1.0) * spec * 0.8
+           + rimColor;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uLightDir: {
+      value: new THREE.Vector3(1.0, 2.0, 1.0).normalize()
+    },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start } = createStage({ cameraPosition: [0, 0, 4], background: 0x050810 });
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), material));
+
+start();
+  </script>
+</body>
+</html>

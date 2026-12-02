@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>10-3 A noise-driven transition | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>10-3 A noise-driven transition</h1>
+    <p>Change the width <code>0.1</code>: narrower for a sharp, burning edge; wider for a soft dissolve.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const loader = new THREE.TextureLoader();
+
+// Color images are stored in sRGB. With colorSpace set, the GPU converts them
+// to linear values when sampled, and <colorspace_fragment> at the end of the
+// fragment shader converts the result back for display (see 10-4).
+const texture1 = loader.load('../assets/image.jpg');
+texture1.colorSpace = THREE.SRGBColorSpace;
+const texture2 = loader.load('../assets/image-2.jpg');
+texture2.colorSpace = THREE.SRGBColorSpace;
+
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform sampler2D uTexture1;
+uniform sampler2D uTexture2;
+uniform float uBlend;
+uniform float uTime;
+varying vec2 vUv;
+
+float random(vec2 uv) {
+  return fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float noise(vec2 uv) {
+  vec2 i = floor(uv); // integer grid coordinates (which square)
+  vec2 f = fract(uv); // position within the square (0–1)
+
+  float a = random(i);
+  float b = random(i + vec2(1.0, 0.0));
+  float c = random(i + vec2(0.0, 1.0));
+  float d = random(i + vec2(1.0, 1.0));
+
+  vec2 u = smoothstep(0.0, 1.0, f);
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+void main() {
+  vec4 col1 = texture2D(uTexture1, vUv);
+  vec4 col2 = texture2D(uTexture2, vUv);
+
+  // use noise as the mask
+  float mask  = noise(vUv * 4.0 + uTime * 0.3);
+  float blend = smoothstep(mask - 0.1, mask + 0.1, uBlend);
+
+  gl_FragColor = mix(col1, col2, blend);
+
+  #include <colorspace_fragment>
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uTexture1: { value: texture1 },
+    uTexture2: { value: texture2 },
+    uBlend:    { value: 0.0 },
+    uTime:     { value: 0 },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+  // sweep slightly past 0 and 1 so the transition fully completes
+  material.uniforms.uBlend.value = (Math.sin(elapsed * 0.6) * 0.5 + 0.5) * 1.4 - 0.2;
+});
+  </script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Three.js x GLSL examples</title>
+  <style>
+    :root { color-scheme: dark; --bg: #111111; --fg: #f2f2f2; --muted: #a8a8a8; --accent: #4a7eff; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.6; }
+    main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+    h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+    .lead { color: var(--muted); margin: 0 0 2rem; }
+    h2 { font-size: 1.05rem; margin: 2rem 0 0.5rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--accent); }
+    ul { margin: 0; padding-left: 1.2rem; }
+    a { color: var(--fg); }
+    a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Three.js x GLSL: Shader Effects for Creative Coding</h1>
+    <p class="lead">Runnable examples for the book, organized by chapter and section. Three.js r187.</p>
+    <section>
+      <h2>Chapter 1: What Is a Shader?</h2>
+      <ul>
+        <li><a href="chapter-01/1-4-minimal-shader-material.html">1-4 The smallest ShaderMaterial</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 2: Your First GLSL</h2>
+      <ul>
+        <li><a href="chapter-02/2-2-single-color.html">2-2 Filling with one color</a></li>
+        <li><a href="chapter-02/2-3-wave-vertex.html">2-3 Moving vertices with sin</a></li>
+        <li><a href="chapter-02/2-4-varying-uv.html">2-4 Passing UVs with varying</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 3: Making Color with Code</h2>
+      <ul>
+        <li><a href="chapter-03/3-2-color-math.html">3-2 Color math</a></li>
+        <li><a href="chapter-03/3-3-gradient-mix.html">3-3 A gradient with mix</a></li>
+        <li><a href="chapter-03/3-3-gradient-smoothstep.html">3-3 Shaping a gradient with smoothstep</a></li>
+        <li><a href="chapter-03/3-4-tiling-fract.html">3-4 Tiling with fract</a></li>
+        <li><a href="chapter-03/3-4-stripes-step.html">3-4 Stripes with mod and step</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 4: Making Patterns with UV Coordinates</h2>
+      <ul>
+        <li><a href="chapter-04/4-1-uv-visualize.html">4-1 Visualizing UV coordinates</a></li>
+        <li><a href="chapter-04/4-2-checkerboard.html">4-2 A checkerboard</a></li>
+        <li><a href="chapter-04/4-3-uv-distortion.html">4-3 Distorting UV coordinates</a></li>
+        <li><a href="chapter-04/4-4-aspect-ratio.html">4-4 Correcting for aspect ratio</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 5: Drawing Shapes with SDFs</h2>
+      <ul>
+        <li><a href="chapter-05/5-2-circle.html">5-2 Drawing a circle with an SDF</a></li>
+        <li><a href="chapter-05/5-2-box.html">5-2 Drawing a rectangle</a></li>
+        <li><a href="chapter-05/5-2-line.html">5-2 Drawing lines</a></li>
+        <li><a href="chapter-05/5-3-crescent-moon.html">5-3 Combining shapes: a crescent</a></li>
+        <li><a href="chapter-05/5-4-outline.html">5-4 An outline from distance</a></li>
+        <li><a href="chapter-05/5-4-glow.html">5-4 A neon glow</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 6: Changing Shape</h2>
+      <ul>
+        <li><a href="chapter-06/6-1-move-vertices.html">6-1 Moving every vertex</a></li>
+        <li><a href="chapter-06/6-2-wave-surface.html">6-2 A rippling surface</a></li>
+        <li><a href="chapter-06/6-3-swell-along-normals.html">6-3 Swelling and shrinking along normals</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 7: Time and Motion</h2>
+      <ul>
+        <li><a href="chapter-07/7-2-time-color.html">7-2 Animating color with time</a></li>
+        <li><a href="chapter-07/7-3-easing.html">7-3 Easing in GLSL</a></li>
+        <li><a href="chapter-07/7-4-pointer.html">7-4 Following the mouse</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 8: Noise</h2>
+      <ul>
+        <li><a href="chapter-08/8-1-random.html">8-1 Random values (static)</a></li>
+        <li><a href="chapter-08/8-2-value-noise.html">8-2 Value noise</a></li>
+        <li><a href="chapter-08/8-3-fbm-clouds.html">8-3 Clouds with fBm</a></li>
+        <li><a href="chapter-08/8-4-cloud-threshold.html">8-4 Noise as an ingredient: clouds</a></li>
+        <li><a href="chapter-08/8-4-domain-warping.html">8-4 Domain warping</a></li>
+        <li><a href="chapter-08/8-4-noise-distorted-stripes.html">8-4 Exercise 3: stripes distorted by noise</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 9: Writing Your Own Lighting</h2>
+      <ul>
+        <li><a href="chapter-09/9-2-diffuse.html">9-2 Diffuse reflection</a></li>
+        <li><a href="chapter-09/9-3-specular.html">9-3 Specular reflection</a></li>
+        <li><a href="chapter-09/9-4-ambient-and-rim.html">9-4 Ambient light and rim light</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 10: Processing Textures with Shaders</h2>
+      <ul>
+        <li><a href="chapter-10/10-1-texture.html">10-1 Loading a texture</a></li>
+        <li><a href="chapter-10/10-2-grayscale.html">10-2 Grayscale</a></li>
+        <li><a href="chapter-10/10-2-invert.html">10-2 Inverting colors</a></li>
+        <li><a href="chapter-10/10-2-contrast.html">10-2 Brightness and contrast</a></li>
+        <li><a href="chapter-10/10-3-fade.html">10-3 Blending two textures</a></li>
+        <li><a href="chapter-10/10-3-noise-transition.html">10-3 A noise-driven transition</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 11: Making a Piece</h2>
+      <ul>
+        <li><a href="chapter-11/11-3-finished-piece.html">11-3 The finished piece</a></li>
+        <li><a href="chapter-11/11-4-parameters.html">11-4 Designing parameters (with lil-gui)</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Chapter 12: Finishing Your Work</h2>
+      <ul>
+        <li><a href="chapter-12/12-1-debug-view.html">12-1 Visualizing values for debugging</a></li>
+        <li><a href="chapter-12/12-3-glsl3.html">12-3 The same shader in GLSL ES 3.00</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

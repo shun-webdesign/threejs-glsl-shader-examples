@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>8-3 Clouds with fBm | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>8-3 Clouds with fBm</h1>
+    <p>Exercise 1: change the loop count to 2 or 8. Try <code>frequency *= 2.5</code> or <code>amplitude *= 0.7</code>.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform float uTime;
+varying vec2 vUv;
+
+float random(vec2 uv) {
+  return fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float noise(vec2 uv) {
+  vec2 i = floor(uv); // integer grid coordinates (which square)
+  vec2 f = fract(uv); // position within the square (0–1)
+
+  float a = random(i);
+  float b = random(i + vec2(1.0, 0.0));
+  float c = random(i + vec2(0.0, 1.0));
+  float d = random(i + vec2(1.0, 1.0));
+
+  vec2 u = smoothstep(0.0, 1.0, f);
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 uv) {
+  float value     = 0.0;
+  float amplitude = 0.5;
+  float frequency = 1.0;
+
+  for (int i = 0; i < 5; i++) {
+    value     += amplitude * noise(uv * frequency);
+    frequency *= 2.0;
+    amplitude *= 0.5;
+  }
+  return value;
+}
+
+void main() {
+  // adding uTime makes the clouds drift
+  float n = fbm(vUv * 3.0 + uTime * 0.1);
+
+  vec3 colA = vec3(0.1, 0.2, 0.5); // dark blue
+  vec3 colB = vec3(0.8, 0.9, 1.0); // bright sky blue
+  gl_FragColor = vec4(mix(colA, colB, n), 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+});
+  </script>
+</body>
+</html>

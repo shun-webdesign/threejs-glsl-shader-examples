@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>6-1 Moving every vertex | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>6-1 Moving every vertex</h1>
+    <p>Adding the same value to every vertex only moves the object. Try <code>pos.y += pos.x * 0.5;</code> to deform it.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  vec3 pos = position; // copy position
+  pos.y += 0.5;        // work on the copy
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  gl_FragColor = vec4(vUv, 0.8, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({ vertexShader, fragmentShader });
+
+const { scene, start } = createStage({ cameraPosition: [0, 0, 4] });
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), material));
+
+// a wireframe at the original position, for comparison
+scene.add(new THREE.Mesh(
+  new THREE.PlaneGeometry(1.5, 1.5),
+  new THREE.MeshBasicMaterial({ color: 0x666666, wireframe: true }),
+));
+
+start();
+  </script>
+</body>
+</html>

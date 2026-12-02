@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>7-3 Easing in GLSL | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>7-3 Easing in GLSL</h1>
+    <p>Swap <code>easeInOut</code> for <code>easeIn</code>, <code>easeOut</code>, or <code>easeInCubic</code> and watch how the color lingers.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform float uTime;
+
+float easeIn(float t)    { return t * t; }              // gradually speeds up
+float easeOut(float t)   { return 1.0 - (1.0-t)*(1.0-t); } // gradually slows down
+float easeInOut(float t) { return t * t * (3.0 - 2.0*t); } // slow at both ends
+float easeInCubic(float t) { return t * t * t; }        // stronger acceleration
+
+void main() {
+  // use sin to make a t that swings between 0 and 1
+  float t = sin(uTime) * 0.5 + 0.5;
+
+  // apply easing to make it smoother
+  float eased = easeInOut(t);
+
+  vec3 colA = vec3(0.1, 0.3, 0.9);
+  vec3 colB = vec3(0.9, 0.4, 0.1);
+  gl_FragColor = vec4(mix(colA, colB, eased), 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+});
+  </script>
+</body>
+</html>

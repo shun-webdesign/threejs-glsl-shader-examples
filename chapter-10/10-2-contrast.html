@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>10-2 Brightness and contrast | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>10-2 Brightness and contrast</h1>
+    <p>Try a contrast factor below <code>1.0</code>, such as <code>0.6</code>, for a misty look.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const loader = new THREE.TextureLoader();
+
+// Color images are stored in sRGB. With colorSpace set, the GPU converts them
+// to linear values when sampled, and <colorspace_fragment> at the end of the
+// fragment shader converts the result back for display (see 10-4).
+const texture = loader.load('../assets/image.jpg');
+texture.colorSpace = THREE.SRGBColorSpace;
+
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform sampler2D uTexture;
+varying vec2 vUv;
+
+void main() {
+  vec4 texColor = texture2D(uTexture, vUv);
+
+  vec3 col = texColor.rgb;
+  col = (col - 0.5) * 1.5 + 0.5; // 1.5× contrast
+  col *= 1.2;                      // 1.2× brightness
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), texColor.a);
+
+  #include <colorspace_fragment>
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uTexture: { value: texture },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {});
+  </script>
+</body>
+</html>

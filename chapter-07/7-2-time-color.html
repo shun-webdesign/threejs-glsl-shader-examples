@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>7-2 Animating color with time | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>7-2 Animating color with time</h1>
+    <p>Exercise 1: multiply <code>uTime</code> by <code>0.5</code> or <code>2.0</code> for half or double speed.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform float uTime;
+varying vec2 vUv;
+
+void main() {
+  // hue changes with time and UV coordinates
+  float r = sin(uTime        + vUv.x * 3.0) * 0.5 + 0.5;
+  float g = sin(uTime * 0.7  + vUv.y * 3.0) * 0.5 + 0.5;
+  float b = sin(uTime * 1.3                ) * 0.5 + 0.5;
+
+  gl_FragColor = vec4(r, g, b, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0.0 } },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+});
+  </script>
+</body>
+</html>

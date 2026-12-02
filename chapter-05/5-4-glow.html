@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>5-4 A neon glow | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>5-4 A neon glow</h1>
+    <p>Try <code>0.02</code> on top, or <code>pow(abs(d), 1.5)</code> on the bottom for a sharper light.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vec2 uv = vUv - 0.5;
+  float d = length(uv) - 0.3;
+
+  float glow = 0.01 / max(abs(d), 0.001);
+  vec3 col = vec3(0.1, 0.6, 1.0) * glow;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {},
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage({ background: 0x000000 });
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {});
+  </script>
+</body>
+</html>

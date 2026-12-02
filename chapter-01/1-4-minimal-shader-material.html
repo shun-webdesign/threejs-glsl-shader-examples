@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>1-4 The smallest ShaderMaterial | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>1-4 The smallest ShaderMaterial</h1>
+    <p>Change the three numbers in <code>gl_FragColor</code>, or swap <code>SphereGeometry</code> for <code>BoxGeometry</code>.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const material = new THREE.ShaderMaterial({
+  vertexShader: /* glsl */ `
+    void main() {
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    void main() {
+      gl_FragColor = vec4(1.0, 0.5, 0.0, 1.0);
+    }
+  `,
+});
+
+const { scene, start } = createStage({ cameraPosition: [0, 0, 4] });
+
+const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), material);
+scene.add(mesh);
+
+start();
+  </script>
+</body>
+</html>

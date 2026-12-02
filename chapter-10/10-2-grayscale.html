@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>10-2 Grayscale | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>10-2 Grayscale</h1>
+    <p>Swap in the BT.709 coefficients <code>vec3(0.2126, 0.7152, 0.0722)</code> and compare.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const loader = new THREE.TextureLoader();
+
+// Color images are stored in sRGB. With colorSpace set, the GPU converts them
+// to linear values when sampled, and <colorspace_fragment> at the end of the
+// fragment shader converts the result back for display (see 10-4).
+const texture = loader.load('../assets/image.jpg');
+texture.colorSpace = THREE.SRGBColorSpace;
+
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform sampler2D uTexture;
+varying vec2 vUv;
+
+void main() {
+  vec4 texColor = texture2D(uTexture, vUv);
+  // weighted average using luminance coefficients matched to human eye sensitivity
+  float gray = dot(texColor.rgb, vec3(0.299, 0.587, 0.114));
+  gl_FragColor = vec4(vec3(gray), texColor.a);
+
+  #include <colorspace_fragment>
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uTexture: { value: texture },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {});
+  </script>
+</body>
+</html>

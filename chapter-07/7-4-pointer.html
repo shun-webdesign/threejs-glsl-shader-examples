@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>7-4 Following the mouse | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>7-4 Following the mouse</h1>
+    <p>Change the follow speed <code>0.1</code> to <code>0.02</code> or <code>0.3</code>. Exercise 2: switch between two colors.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform vec2 uPointer;
+varying vec2 vUv;
+
+void main() {
+  float distanceFromPointer = distance(vUv, uPointer);
+  float light = 1.0 - smoothstep(0.0, 0.25, distanceFromPointer);
+  gl_FragColor = vec4(vec3(light), 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime:    { value: 0 },
+    uPointer: { value: new THREE.Vector2(0.5, 0.5) },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage({ fullscreen: true });
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+// This example assumes the plane covers the whole screen (see 7-4).
+const target  = new THREE.Vector2(0.5, 0.5);
+const current = new THREE.Vector2(0.5, 0.5);
+
+window.addEventListener('pointermove', (event) => {
+  target.set(
+    event.clientX / innerWidth,
+    1.0 - event.clientY / innerHeight, // browser Y goes down, UV Y goes up
+  );
+});
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+
+  // each frame, move a little closer to the target (0.1 is how quickly it follows)
+  current.x += (target.x - current.x) * 0.1;
+  current.y += (target.y - current.y) * 0.1;
+  material.uniforms.uPointer.value.copy(current);
+});
+  </script>
+</body>
+</html>

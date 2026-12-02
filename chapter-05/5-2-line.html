@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>5-2 Drawing lines | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>5-2 Drawing lines</h1>
+    <p>The value subtracted is half the thickness: try <code>0.03</code>. Move <code>a</code> and <code>b</code> to change the segment.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec2 vUv;
+
+float lineSDF(vec2 p, vec2 a, vec2 b, float thickness) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  // position of the nearest point on the segment (limited to 0–1)
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - thickness;
+}
+
+void main() {
+  vec2 uv = vUv - 0.5;
+
+  // a horizontal line: distance from the center line − half the thickness
+  float d1 = abs(uv.y) - 0.01;
+  float line = smoothstep(0.005, -0.005, d1);
+
+  // a segment between two points
+  float d2 = lineSDF(uv, vec2(-0.3, -0.25), vec2(0.3, 0.3), 0.015);
+  float segment = smoothstep(0.005, -0.005, d2);
+
+  vec3 col = vec3(line) + vec3(1.0, 0.5, 0.1) * segment;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {},
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {});
+  </script>
+</body>
+</html>

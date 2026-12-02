@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>4-3 Distorting UV coordinates | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>4-3 Distorting UV coordinates</h1>
+    <p>Change <code>0.05</code> to <code>0.2</code> for a liquid look. Try <code>sin(uv.y * 6.0) * sin(uTime)</code> for a pulse.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec2 vUv;
+uniform float uTime;
+
+void main() {
+  vec2 uv = vUv;
+
+  // shift the UV coordinates a little with sin and cos
+  uv.x += sin(uv.y * 6.0 + uTime) * 0.05;
+  uv.y += cos(uv.x * 6.0 + uTime) * 0.05;
+
+  // make a pattern with the distorted UVs
+  vec2 tiled = fract(uv * 6.0);
+  float stripe = step(0.5, tiled.x);
+
+  vec3 colA = vec3(0.1, 0.3, 0.8);
+  vec3 colB = vec3(0.9, 0.5, 0.1);
+  gl_FragColor = vec4(mix(colA, colB, stripe), 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+});
+  </script>
+</body>
+</html>

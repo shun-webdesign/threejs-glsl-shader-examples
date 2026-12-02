@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>3-2 Color math | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>3-2 Color math</h1>
+    <p>Four bands, left to right: <code>a + b</code>, <code>a * b</code>, <code>a * 1.5</code>, <code>1.0 - a</code>.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vec3 a = vec3(1.0, 0.5, 0.0);
+  vec3 b = vec3(0.0, 0.5, 1.0);
+
+  vec3 added      = a + b;    // white
+  vec3 multiplied = a * b;    // vec3(0.0, 0.25, 0.0)
+  vec3 brighter   = a * 1.5;  // multiplying by a scalar brightens every component
+  vec3 inverted   = 1.0 - a;  // inverted color
+
+  // show the four results side by side
+  vec3 col = added;
+  if (vUv.x > 0.25) col = multiplied;
+  if (vUv.x > 0.50) col = brighter;
+  if (vUv.x > 0.75) col = inverted;
+
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {},
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {});
+  </script>
+</body>
+</html>

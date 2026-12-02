@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>5-3 Combining shapes: a crescent | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>5-3 Combining shapes: a crescent</h1>
+    <p>Change <code>opSubtract</code> to <code>opUnion</code> or <code>opIntersect</code>. Move the second circle.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec2 vUv;
+
+float opUnion(float d1, float d2)     { return min(d1, d2); }
+float opSubtract(float d1, float d2)  { return max(d1, -d2); }
+float opIntersect(float d1, float d2) { return max(d1, d2); }
+
+void main() {
+  vec2 uv = vUv - 0.5;
+
+  float d1 = length(uv) - 0.3;                        // large circle
+  float d2 = length(uv - vec2(0.18, 0.0)) - 0.26;     // circle shifted slightly right
+
+  float moon = opSubtract(d1, d2); // cut d2 out of d1
+
+  float shape = step(0.0, -moon);
+  gl_FragColor = vec4(vec3(shape), 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {},
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+start((elapsed) => {});
+  </script>
+</body>
+</html>

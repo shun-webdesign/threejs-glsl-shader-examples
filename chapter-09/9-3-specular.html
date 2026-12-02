@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>9-3 Specular reflection | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>9-3 Specular reflection</h1>
+    <p>Exercise 1: change the exponent <code>32.0</code> to <code>8.0</code> or <code>128.0</code>.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+  vNormal  = normalize(normalMatrix * normal);
+  vViewDir = normalize(-mvPos.xyz); // camera direction
+  gl_Position = projectionMatrix * mvPos;
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vViewDir;
+uniform vec3 uLightDir;
+
+void main() {
+  vec3 normal  = normalize(vNormal);
+  vec3 viewDir = normalize(vViewDir);
+
+  // diffuse reflection
+  float diff = max(dot(normal, uLightDir), 0.0);
+
+  // specular reflection: how closely the reflected light direction matches the camera direction
+  vec3 reflDir = reflect(-uLightDir, normal);
+  float spec   = pow(max(dot(reflDir, viewDir), 0.0), 32.0);
+
+  vec3 col = vec3(0.2, 0.5, 1.0) * diff + vec3(1.0) * spec;
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uLightDir: {
+      value: new THREE.Vector3(1.0, 2.0, 1.0).normalize()
+    },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start } = createStage({ cameraPosition: [0, 0, 4], background: 0x050810 });
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), material));
+
+start();
+  </script>
+</body>
+</html>

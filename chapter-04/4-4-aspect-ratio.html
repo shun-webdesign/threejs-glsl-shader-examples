@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>4-4 Correcting for aspect ratio | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>4-4 Correcting for aspect ratio</h1>
+    <p>Click to turn the correction on and off, then resize the window.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const fragmentShader = /* glsl */ `
+varying vec2 vUv;
+uniform vec2 uResolution;
+uniform float uCorrect; // 1.0 = corrected, 0.0 = not (for comparison)
+
+void main() {
+  vec2 uv = vUv - 0.5;
+  uv.x *= mix(1.0, uResolution.x / uResolution.y, uCorrect);
+
+  float d = length(uv) - 0.3; // a circle (see Chapter 5)
+  float circle = 1.0 - smoothstep(-0.003, 0.003, d);
+  gl_FragColor = vec4(vec3(circle), 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uResolution: { value: new THREE.Vector2(innerWidth, innerHeight) },
+    uCorrect: { value: 1.0 },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage({ fullscreen: true });
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+
+// update the resolution together with the renderer size and camera (see 4-4)
+onResize((width, height) => {
+  material.uniforms.uResolution.value.set(width, height);
+});
+
+window.addEventListener('click', () => {
+  material.uniforms.uCorrect.value = 1.0 - material.uniforms.uCorrect.value;
+});
+
+start((elapsed) => {});
+  </script>
+</body>
+</html>
