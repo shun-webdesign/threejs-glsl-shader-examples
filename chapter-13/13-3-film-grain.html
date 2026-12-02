@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>13-3 Film grain | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>13-3 Film grain</h1>
+    <p>Remove <code>+ fract(uTime)</code> and the grain freezes into a fixed pattern.</p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const sphereVertexShader = /* glsl */ `
+uniform float uTime;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+float random(vec2 uv) {
+  return fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float noise(vec2 uv) {
+  vec2 i = floor(uv); // integer grid coordinates (which square)
+  vec2 f = fract(uv); // position within the square (0–1)
+
+  float a = random(i);
+  float b = random(i + vec2(1.0, 0.0));
+  float c = random(i + vec2(0.0, 1.0));
+  float d = random(i + vec2(1.0, 1.0));
+
+  vec2 u = smoothstep(0.0, 1.0, f);
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 uv) {
+  float value     = 0.0;
+  float amplitude = 0.5;
+  float frequency = 1.0;
+
+  for (int i = 0; i < 5; i++) {
+    value     += amplitude * noise(uv * frequency);
+    frequency *= 2.0;
+    amplitude *= 0.5;
+  }
+  return value;
+}
+
+void main() {
+  vec3 pos = position;
+
+  // slowly ripple the sphere's surface with fBm
+  float n = fbm(pos.xy * 1.5 + uTime * 0.3);
+  pos += normal * n * 0.12; // displace along the normal by the noise amount
+
+  vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+  vNormal  = normalize(normalMatrix * normal);
+  vViewDir = normalize(-mvPos.xyz); // camera direction
+
+  gl_Position = projectionMatrix * mvPos;
+}
+`;
+
+const sphereFragmentShader = /* glsl */ `
+uniform vec3 uLightDir;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+
+void main() {
+  vec3 normal  = normalize(vNormal);
+  vec3 viewDir = normalize(vViewDir);
+
+  // diffuse reflection
+  float diff     = max(dot(normal, uLightDir), 0.0);
+  vec3 baseColor = vec3(0.1, 0.4, 0.8); // deep blue
+
+  // specular reflection (sharp highlight)
+  vec3  reflDir = reflect(-uLightDir, normal);
+  float spec    = pow(max(dot(reflDir, viewDir), 0.0), 64.0);
+
+  // Fresnel (glow at the outline)
+  float fresnel  = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
+  vec3 rimColor  = vec3(0.4, 0.7, 1.0) * fresnel;
+
+  // ambient light
+  vec3 ambient = vec3(0.03, 0.05, 0.12);
+
+  vec3 col = ambient
+           + baseColor * diff
+           + vec3(1.0) * spec * 0.8
+           + rimColor;
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+// the finished piece from Chapter 11
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime:     { value: 0 },
+    uLightDir: { value: new THREE.Vector3(1, 2, 1).normalize() },
+  },
+  vertexShader: sphereVertexShader,
+  fragmentShader: sphereFragmentShader,
+});
+
+const { scene, camera, renderer, start, onResize } = createStage({ cameraPosition: [0, 0, 4], background: 0x1c2a44 });
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.2, 128, 128), material));
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera)); // draw the scene as usual, into a texture
+
+const GrainShader = {
+  uniforms: {
+    tDiffuse: { value: null }, // filled in with the previous pass's result
+    uTime:   { value: 0 },
+    uAmount: { value: 0.12 },
+  },
+  vertexShader: /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`,
+  fragmentShader: /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform float uTime;
+uniform float uAmount;
+varying vec2 vUv;
+
+float random(vec2 uv) {
+  return fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void main() {
+  vec4 color = texture2D(tDiffuse, vUv);
+
+  float grain = random(vUv + fract(uTime)) - 0.5; // -0.5 to 0.5, new every frame
+  color.rgb += grain * uAmount;
+
+  gl_FragColor = color;
+}
+`,
+};
+
+const grainPass = new ShaderPass(GrainShader);
+composer.addPass(grainPass);
+
+onResize((width, height) => {
+  composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  composer.setSize(width, height);
+});
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+  grainPass.uniforms.uTime.value = elapsed;
+}, () => composer.render()); // composer.render() replaces renderer.render(scene, camera)
+  </script>
+</body>
+</html>

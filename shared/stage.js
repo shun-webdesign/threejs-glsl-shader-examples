@@ -56,13 +56,14 @@ export function createStage({
   /**
    * Starts the render loop.
    * @param {(elapsed: number, delta: number) => void} [onFrame]  Called every frame with seconds.
+   * @param {() => void} [render]  Draws the frame. Chapter 13 passes `() => composer.render()`.
    */
-  function start(onFrame) {
+  function start(onFrame, render = () => renderer.render(scene, camera)) {
     renderer.setAnimationLoop((timestamp) => {
       timer.update(timestamp);
       onFrame?.(timer.getElapsed(), timer.getDelta());
       orbit?.update();
-      renderer.render(scene, camera);
+      render();
     });
   }
 
