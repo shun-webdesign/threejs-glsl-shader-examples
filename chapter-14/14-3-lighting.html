@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>14-3 Normals and lighting | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>14-3 Normals and lighting</h1>
+    <p>Click to switch between the lit sphere and its normals shown as color.</p>
+    <p>Showing: <code id="view"></code></p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position, 1.0); // a 2x2 plane placed straight onto the screen
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uView; // which view to show (click to switch)
+varying vec2 vUv;
+
+float sphereSDF(vec3 p, float r) {
+  return length(p) - r;
+}
+
+float map(vec3 p) {
+  return sphereSDF(p, 1.0);
+}
+
+float raymarch(vec3 ro, vec3 rd) {
+  float t = 0.0; // how far the ray has traveled
+  for (int i = 0; i < 64; i++) {
+    float d = map(ro + rd * t);
+    if (d < 0.001) return t; // hit the surface
+    t += d;                  // step forward by a distance that is guaranteed safe
+    if (t > 20.0) break;     // gone too far: give up
+  }
+  return -1.0; // hit nothing
+}
+
+vec3 calcNormal(vec3 p) {
+  vec2 e = vec2(0.001, 0.0);
+  return normalize(vec3(
+    map(p + e.xyy) - map(p - e.xyy),
+    map(p + e.yxy) - map(p - e.yxy),
+    map(p + e.yyx) - map(p - e.yyx)
+  ));
+}
+
+vec3 shade(vec3 p, vec3 rd) {
+  vec3 normal   = calcNormal(p);
+  vec3 viewDir  = -rd; // toward the camera
+  vec3 lightDir = normalize(vec3(1.0, 2.0, 1.0));
+
+  // the same four terms as Chapters 9 and 11
+  float diff    = max(dot(normal, lightDir), 0.0);
+  vec3  reflDir = reflect(-lightDir, normal);
+  float spec    = pow(max(dot(reflDir, viewDir), 0.0), 64.0);
+  float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
+
+  return vec3(0.03, 0.05, 0.12)
+       + vec3(0.1, 0.4, 0.8) * diff
+       + vec3(1.0) * spec * 0.8
+       + vec3(0.4, 0.7, 1.0) * fresnel;
+}
+
+void main() {
+  vec2 uv = vUv - 0.5;
+  uv.x *= uResolution.x / uResolution.y; // 4-4
+
+  vec3 ro = vec3(0.0, 0.0, 3.0);       // ray origin: the camera position
+  vec3 rd = normalize(vec3(uv, -1.0)); // ray direction: through this pixel
+
+  float t = raymarch(ro, rd);
+
+  vec3 col = vec3(0.02, 0.03, 0.06); // background
+  if (t > 0.0) {
+    vec3 p = ro + rd * t; // the point the ray hit
+    col = uView == 1.0 ? calcNormal(p) * 0.5 + 0.5 : shade(p, rd);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uResolution: { value: new THREE.Vector2(innerWidth, innerHeight) },
+    uTime:       { value: 0 },
+    uView:       { value: 0 },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage({ fullscreen: true });
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+plane.frustumCulled = false; // the plane is placed in screen space, so skip the camera check
+scene.add(plane);
+
+onResize((width, height) => {
+  material.uniforms.uResolution.value.set(width, height);
+});
+
+const labels = ["lit", "normal (-1 to 1 shown as 0 to 1)"];
+const label = document.querySelector('#view');
+function setView(index) {
+  material.uniforms.uView.value = index;
+  label.textContent = labels[index];
+}
+window.addEventListener('click', () => setView((material.uniforms.uView.value + 1) % labels.length));
+setView(0);
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+});
+  </script>
+</body>
+</html>

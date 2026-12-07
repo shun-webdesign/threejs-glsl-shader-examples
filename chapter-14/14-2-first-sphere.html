@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>14-2 Your first ray-marched sphere | Three.js x GLSL examples</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="info">
+    <a href="../index.html">&larr; All examples</a>
+    <h1>14-2 Your first ray-marched sphere</h1>
+    <p>Click to switch between hit/miss and the distance traveled. Change the <code>-1.0</code> in <code>rd</code> to widen or narrow the view.</p>
+    <p>Showing: <code id="view"></code></p>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { createStage } from '../shared/stage.js';
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position, 1.0); // a 2x2 plane placed straight onto the screen
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uView; // which view to show (click to switch)
+varying vec2 vUv;
+
+float sphereSDF(vec3 p, float r) {
+  return length(p) - r;
+}
+
+float map(vec3 p) {
+  return sphereSDF(p, 1.0);
+}
+
+float raymarch(vec3 ro, vec3 rd) {
+  float t = 0.0; // how far the ray has traveled
+  for (int i = 0; i < 64; i++) {
+    float d = map(ro + rd * t);
+    if (d < 0.001) return t; // hit the surface
+    t += d;                  // step forward by a distance that is guaranteed safe
+    if (t > 20.0) break;     // gone too far: give up
+  }
+  return -1.0; // hit nothing
+}
+
+void main() {
+  vec2 uv = vUv - 0.5;
+  uv.x *= uResolution.x / uResolution.y; // 4-4
+
+  vec3 ro = vec3(0.0, 0.0, 3.0);       // ray origin: the camera position
+  vec3 rd = normalize(vec3(uv, -1.0)); // ray direction: through this pixel
+
+  float t = raymarch(ro, rd);
+
+  vec3 col = vec3(0.0);
+  if (t > 0.0) {
+    col = vec3(1.0); // hit: white
+    if (uView == 1.0) col = vec3(1.0 - (t - 2.0)); // nearer is brighter
+  }
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uResolution: { value: new THREE.Vector2(innerWidth, innerHeight) },
+    uTime:       { value: 0 },
+    uView:       { value: 0 },
+  },
+  vertexShader,
+  fragmentShader,
+});
+
+const { scene, start, onResize } = createStage({ fullscreen: true });
+const plane = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+plane.frustumCulled = false; // the plane is placed in screen space, so skip the camera check
+scene.add(plane);
+
+onResize((width, height) => {
+  material.uniforms.uResolution.value.set(width, height);
+});
+
+const labels = ["hit or miss", "distance traveled (nearer is brighter)"];
+const label = document.querySelector('#view');
+function setView(index) {
+  material.uniforms.uView.value = index;
+  label.textContent = labels[index];
+}
+window.addEventListener('click', () => setView((material.uniforms.uView.value + 1) % labels.length));
+setView(0);
+
+start((elapsed) => {
+  material.uniforms.uTime.value = elapsed;
+});
+  </script>
+</body>
+</html>
